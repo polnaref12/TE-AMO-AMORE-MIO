@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>TE AMO AMORE MIO</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: black;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .background-images {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-img {
+      position: absolute;
+      width: 200px;
+      opacity: 0.06;
+      filter: grayscale(100%);
+      animation: float 30s infinite ease-in-out;
+    }
+
+    .bg-img:nth-child(1) { top: 10%; left: 5%; }
+    .bg-img:nth-child(2) { top: 20%; right: 5%; }
+    .bg-img:nth-child(3) { bottom: 15%; left: 10%; }
+    .bg-img:nth-child(4) { bottom: 5%; right: 10%; }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-30px); }
+      100% { transform: translateY(0px); }
+    }
+
+    #lyrics-background {
+      position: fixed;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      white-space: pre-wrap;
+      color: rgba(255, 255, 255, 0.07);
+      font-size: 24px;
+      text-align: center;
+      pointer-events: none;
+      animation: scrollLyrics 60s linear infinite;
+      z-index: 1;
+    }
+
+    @keyframes scrollLyrics {
+      0% { top: 100%; }
+      100% { top: -200%; }
+    }
+
+    canvas {
+      position: absolute;
+      display: block;
+    }
+
+    #canvas { z-index: 2; }
+    .heartCanvas { z-index: 3; pointer-events: none; }
+
+    .floating-text {
+      position: absolute;
+      color: #ff3366;
+      font-size: 28px;
+      font-weight: bold;
+      pointer-events: none;
+      animation: floatUp 1.8s ease-out forwards;
+      text-shadow: 0 0 6px white;
+      z-index: 4;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-100px) scale(1.5); }
+    }
+
+    #mensaje-central {
+      position: fixed;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 28px;
+      font-weight: 500;
+      text-align: center;
+      opacity: 0.7;
+      z-index: 5;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Fondo con imágenes -->
+  <div class="background-images">
+    <img src="images/img1.jpg" class="bg-img">
+    <img src="images/img2.jpg" class="bg-img">
+    <img src="images/img3.jpg" class="bg-img">
+    <img src="images/img4.jpg" class="bg-img">
+  </div>
+
+  <!-- Letra de fondo -->
+  <div id="lyrics-background">
+    Si nos dejan, nos vamos a querer toda la vida...<br>
+    Si nos dejan, nos vamos a vivir a un mundo nuevo...<br>
+    Yo creo que podemos ver el nuevo amanecer de un nuevo día...<br>
+    Yo pienso que tú y yo podemos ser felices todavía...
+  </div>
+
+  <!-- Mensaje en el centro -->
+  <div id="mensaje-central">
+    Siempre serás tú<br>hasta que mi corazón deje de latir
+  </div>
+
+  <!-- Canvases -->
+  <canvas id="canvas"></canvas>
+  <canvas class="heartCanvas" id="heart1"></canvas>
+  <canvas class="heartCanvas" id="heart2"></canvas>
+  <canvas class="heartCanvas" id="heart3"></canvas>
+
+  <!-- Música -->
+  <audio id="musica" loop preload="auto">
+    <source src="Amormio.mp3" type="audio/mpeg">
+    Tu navegador no soporta audio HTML5.
+  </audio>
+
+  <script>
+    // Lluvia de letras
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+
+    const phrase = " TE AMO  ";
+    const fontSize = 28;
+    const columns = Math.floor(width / fontSize);
+    const drops = Array(columns).fill(1);
+    let frame = 0;
+    const speedFactor = 3;
+
+    function draw() {
+      requestAnimationFrame(draw);
+      frame++;
+      if (frame % speedFactor !== 0) return;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+      ctx.fillRect(0, 0, width, height);
+
+      const gradient = ctx.createLinearGradient(0, 0, width, height);
+      gradient.addColorStop(0, "#ff4d6d");
+      gradient.addColorStop(0.5, "#ff99aa");
+      gradient.addColorStop(1, "#ff1a66");
+
+      ctx.fillStyle = gradient;
+      ctx.font = fontSize + "px 'Segoe UI', Arial";
+
+      for (let i = 0; i < drops.length; i++) {
+        ctx.fillText(phrase, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+
+    draw();
+
+    // Corazones
+    class HeartParticles {
+      constructor(canvasId, centerX, centerY, size = 3, velocity = 100) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+        this.centerX = centerX;
+        this.centerY = centerY;
+        this.size = size;
+        this.velocity = velocity;
+        this.duration = 2;
+        this.effect = -0.75;
+        this.particles = [];
+
+        this.initParticles();
+        this.animate();
+      }
+
+      drawHeart(t) {
+        let x = 16 * Math.pow(Math.sin(t), 3);
+        let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        return [x, y];
+      }
+
+      initParticles() {
+        for (let i = 0; i < 500; i++) {
+          let t = Math.PI * 2 * Math.random();
+          let coords = this.drawHeart(t);
+          this.particles.push({
+            x: this.centerX,
+            y: this.centerY,
+            dx: coords[0],
+            dy: -coords[1],
+            age: 0
+          });
+        }
+      }
+
+      animate() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let p of this.particles) {
+          let ageRatio = p.age / (this.duration * 60);
+          let x = p.x + p.dx * ageRatio * this.velocity;
+          let y = p.y + p.dy * ageRatio * this.velocity + this.effect * Math.pow(ageRatio, 2) * 100;
+
+          this.ctx.beginPath();
+          this.ctx.fillStyle = "rgba(255,105,180," + (1 - ageRatio) + ")";
+          this.ctx.arc(x, y, this.size, 0, Math.PI * 2, false);
+          this.ctx.fill();
+
+          p.age++;
+          if (p.age > this.duration * 60) p.age = 0;
+        }
+        requestAnimationFrame(() => this.animate());
+      }
+    }
+
+    const midX = window.innerWidth / 2;
+    const midY = window.innerHeight / 2;
+    new HeartParticles("heart1", midX, midY, 3, 100);           
+    new HeartParticles("heart2", midX + 120, midY - 150, 2, 70); 
+    new HeartParticles("heart3", midX - 120, midY + 150, 2, 70); 
+
+    // Redimensiona
+    window.addEventListener('resize', () => location.reload());
+
+    // Texto flotante y música
+    document.addEventListener('click', (e) => {
+      const text = document.createElement('div');
+      text.className = 'floating-text';
+      text.innerText = 'TANTO TANTO';
+      text.style.left = e.clientX + 'px';
+      text.style.top = e.clientY + 'px';
+      text.style.fontSize = '28px';
+      document.body.appendChild(text);
+      setTimeout(() => text.remove(), 1800);
+
+      const musica = document.getElementById('musica');
+      if (musica.paused) musica.play().catch(() => {});
+    });
+  </script>
+</body>
+</html>
